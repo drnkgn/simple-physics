@@ -1,0 +1,26 @@
+{
+  "name": "game",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "tsx watch app.ts",
+    "watch": "tsc -w & npx @tailwindcss/cli -i ./input.css -o ./public/output.css --watch"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@tailwindcss/cli": "^4.2.2",
+    "express": "^5.2.1",
+    "jquery": "^4.0.0",
+    "semantic-ui-css": "^2.5.0",
+    "tailwindcss": "^4.2.2",
+    "tsx": "^4.21.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/jquery": "^4.0.0",
+    "@types/node": "^25.0.3"
+  }
+}
