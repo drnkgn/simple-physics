@@ -1,5 +1,6 @@
-type Ref = {
-    value: () => string
+export function isNumber(value: unknown): boolean {
+    return typeof value === "number" ||
+           (typeof value === "string" && value.trim() !== "" && !isNaN(Number(value)));
 }
 
 export function getObjectProperties(obj: any) {

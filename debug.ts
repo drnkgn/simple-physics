@@ -1,6 +1,6 @@
 import type { Renderable } from "./common.js";
 import type { Polygon } from "./polygon.js";
-import { safeDeepIterate } from "./util.js";
+import { isNumber, safeDeepIterate } from "./util.js";
 
 type Ref = {
     value: () => string
@@ -88,7 +88,8 @@ export class Watcher {
         } else {
             for (const [_, value] of Object.entries(this.watchGraph)) {
                 if (value.leaf) {
-                    const v = value.objRef?.value()
+                    let v = value.objRef?.value()
+                    v = isNumber(v) ? Number(v).toFixed(2) : v
 
                     $(value.el).find('#strval').text(v)
                     value.val = v
