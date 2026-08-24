@@ -100,7 +100,6 @@ const mainLoop = () => {
     )
 
     const [, refEdgeAIdx] = satA.findMaxSeparation()
-    const [, refEdgeBIdx] = satB.findMaxSeparation()
 
     const searchDirection = box1.normals[refEdgeAIdx]!!
     let incEdgeIdx = 0
@@ -114,7 +113,6 @@ const mainLoop = () => {
     }
 
     const refEdgeA = box1.edges[refEdgeAIdx]!!
-    const refEdgeB = box1.edges[refEdgeBIdx]!!
     box1.resetEdgesStyle()
     refEdgeA.style = 'rgb(0 0 255)'
 
@@ -133,7 +131,7 @@ const mainLoop = () => {
         counter += deltaTime
     }
 
-    watcher.handle()
+    watcher.render()
     handleRenderEvents()
 
     requestAnimationFrame(mainLoop)

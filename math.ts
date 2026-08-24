@@ -61,6 +61,14 @@ export class Vec2 implements Renderable {
         ctx.closePath()
         ctx.fill()
     }
+
+    toString() {
+        return `(${this.x.toFixed(2)}, ${this.y.toFixed(2)})`
+    }
+
+    toJSON() {
+        return this.toString()
+    }
 }
 
 export class Projection {

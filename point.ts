@@ -37,4 +37,12 @@ export class Point implements Renderable {
         const dy = this.point.y - my
         return dx*dx + dy*dy <= MOUSE_RADIUS*MOUSE_RADIUS
     }
+
+    toString() {
+        return this.point.toString()
+    }
+
+    toJSON() {
+        return this.point.toString()
+    }
 }
