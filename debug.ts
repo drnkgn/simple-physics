@@ -1,27 +1,39 @@
 import type { Renderable } from "./common.js";
-import { Point } from "./point.js";
 import type { Polygon } from "./polygon.js";
 import { safeDeepIterate } from "./util.js";
+
+type Ref = {
+    value: () => string
+}
 
 type WatchList = {
     [key: string]: {
         el: HTMLSpanElement,
-        val: string|WatchList,
+        val: string|WatchGraph,
         rendered: boolean,
-        expanded: boolean
+    }
+}
+
+type WatchGraph = {
+    [key: string]: {
+        el: HTMLSpanElement,
+        val: string|WatchGraph,
+        objRef: any|Ref,
+        rendered: boolean,
+        leaf: boolean
     }
 }
 
 export class Watcher {
     selectedPoly: Polygon|null
-    genWatchList: WatchList
-    objWatchList: WatchList
+    watchList: WatchList
+    watchGraph: WatchGraph
     leftSidebarHtml: JQuery<HTMLDivElement>
 
     constructor() {
         this.selectedPoly = null
-        this.genWatchList = {}
-        this.objWatchList = {}
+        this.watchList = {}
+        this.watchGraph = {}
         this.leftSidebarHtml = $("#info-sidebar-left")
     }
 
@@ -34,7 +46,7 @@ export class Watcher {
     watch(key: string, value: string|Object|Renderable) {
         const strval = this.stringify(value)
 
-        if (this.genWatchList[key] == null) {
+        if (this.watchList[key] == null) {
             const node = $(`
                 <span>${key}</span>
                 <div class='flex gap-[5px] items-center'>
@@ -44,26 +56,59 @@ export class Watcher {
             const valNode = node.find("#strval").removeAttr("id")
 
             this.leftSidebarHtml.append(node)
-            this.genWatchList[key] = {
+            this.watchList[key] = {
                 el: valNode.get()[0]!!,
                 val: strval,
                 rendered: false,
-                expanded: false
             }
         } else {
-            this.genWatchList[key].el.innerText = strval
-            this.genWatchList[key].val = strval
+            this.watchList[key].el.innerText = strval
+            this.watchList[key].val = strval
         }
     }
 
     view(obj: Polygon) {
-        this.selectedPoly = obj
+        if (this.selectedPoly !== obj) {
+            this.clear()
+            this.selectedPoly = obj
+        }
+    }
+
+    clear() {
+        this.selectedPoly = null
+        this.watchGraph = {}
+        $('#info-sidebar-right').empty()
     }
 
     render() {
         if (!this.selectedPoly) return;
 
+        if (Object.keys(this.watchGraph).length === 0) {
+            this.createWatchGraph()
+        } else {
+            for (const [_, value] of Object.entries(this.watchGraph)) {
+                if (value.leaf) {
+                    const v = value.objRef?.value()
+
+                    $(value.el).find('#strval').text(v)
+                    value.val = v
+                }
+            }
+        }
+    }
+
+    private createWatchGraph() {
+        if (!this.selectedPoly) return;
+
         const sideBar = $('#info-sidebar-right')
+
+        this.watchGraph[''] = {
+            el: document.createElement('span'),
+            val: '',
+            objRef: this.selectedPoly,
+            rendered: false,
+            leaf: false
+        }
 
         safeDeepIterate(this.selectedPoly, (key, value, path, isExpandable, parent) => {
             const _key = path
@@ -78,12 +123,12 @@ export class Watcher {
                         strval = 'Empty Array'
                     } else {
                         const elementType = value[0].constructor.name || 'Object'
-                        strval = `${elementType}[]`
+                        strval = `${elementType}[${value.length}]`
                     }
                 }
             }
 
-            if (!this.objWatchList[_key]) {
+            if (!this.watchGraph[_key]) {
                 let node = $(`<div></div>`)
 
                 const header = $(`
@@ -124,41 +169,46 @@ export class Watcher {
 
                 if (parent !== '') {
                     const parentPathStr = parent.replaceAll('.', '\\.')
-                    $(this.objWatchList[parent]!!.el)
+                    $(this.watchGraph[parent]!!.el)
                         .find(`#content-${parentPathStr}`)
                         .append(node)
                 } else {
                     sideBar.append(node)
                 }
 
-                this.objWatchList[_key] = {
+                // if leaf node, create an object with a getter so that
+                // reference is not lost
+                let objRef = value
+                if (!isExpandable) {
+                    const p = this.watchGraph[parent]
+                    objRef = {
+                        value: () => p?.objRef?.[key]
+                    }
+                }
+
+                this.watchGraph[_key] = {
                     el: node.get()[0]!!,
                     val: strval,
+                    objRef: objRef,
                     rendered: false,
-                    expanded: false
+                    leaf: !isExpandable
                 }
-            } else {
-                $(this.objWatchList[_key].el).find('#strval').text(strval)
-                this.objWatchList[_key].val = strval
             }
         })
 
-        if (!this.objWatchList['_close']) {
+        if (!this.watchGraph['_close']) {
             const close = $(`
                 <div class='p-4 cursor-pointer hover:underline'>
                     close
                 </div>
-            `).on('click', () => {
-                this.selectedPoly = null
-                this.objWatchList = {}
-                sideBar.empty()
-            })
+            `).on('click', () => this.clear())
 
-            this.objWatchList['_close'] = {
+            this.watchGraph['_close'] = {
                 el: close.get()[0]!!,
                 val: '',
+                objRef: null,
                 rendered: true,
-                expanded: false
+                leaf: false
             }
 
             sideBar.append(close)
